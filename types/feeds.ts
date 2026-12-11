@@ -8,7 +8,7 @@ export interface Post {
     createdAt: string
 }
 
-export interface FeedPage {
+export interface FeedResponse {
     items: Post[],
     nextCursor: string | null,
     hasMore: boolean
