@@ -36,6 +36,7 @@ reelsRouter.get("/", async (req: Request, res: Response) => {
     const limit = parseLimit(req.query.limit);
     const cursor = typeof req.query.cursor === "string" ? req.query.cursor : null;
     const feed = await getReelsPage(limit, cursor);
+    res.set("Cache-Control", "no-store");
     res.json(feed);
   } catch (error) {
     console.error("Failed to fetch reels:", error);
@@ -67,8 +68,8 @@ reelsRouter.get("/:id", async (req: Request, res: Response) => {
  */
 reelsRouter.post("/", async (req: Request, res: Response) => {
   try {
-    const body = req.body as Record<string, unknown> | undefined;
-    if (!body || typeof body !== "object") {
+    const body = req.body
+    if (!body) {
       res.status(400).json({ error: "Request body must be a JSON object" });
       return;
     }

@@ -29,6 +29,7 @@ export async function fetchFeed(
   const response = await fetch(endpoint.toString(), {
     method: "GET",
     headers: { Accept: "application/json" },
+    cache: "no-store",
   });
 
   if (!response.ok) {

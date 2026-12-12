@@ -163,25 +163,44 @@ async function ensureStoreFile(): Promise<Reel[]> {
   }
 }
 
-function sortNewestFirst(reels: Reel[]): Reel[] {
-  return [...reels].sort((a, b) => {
-    const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
-    return timeDiff !== 0 ? timeDiff : b.id.localeCompare(a.id);
-  });
+function sortBySeed(reels: Reel[], seed: string): Reel[] {
+  return reels
+    .map((reel) => ({
+      reel,
+      key: crypto.createHash("sha256").update(`${seed}:${reel.id}`).digest("hex"),
+    }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.reel.id.localeCompare(b.reel.id)))
+    .map((entry) => entry.reel);
+}
+
+function parseCursor(cursor?: string | null): { seed: string; lastId: string | null } {
+  if (!cursor) {
+    return { seed: crypto.randomBytes(6).toString("hex"), lastId: null };
+  }
+  const sep = cursor.indexOf(":");
+  if (sep <= 0 || sep === cursor.length - 1) {
+    return { seed: crypto.randomBytes(6).toString("hex"), lastId: null };
+  }
+  return {
+    seed: cursor.slice(0, sep),
+    lastId: cursor.slice(sep + 1),
+  };
 }
 
 /**
- * Return a cursor-paginated slice of reels ordered newest-first.
+ * Return a cursor-paginated slice of reels in a per-refresh shuffled order.
+ * The random seed is encoded into nextCursor so subsequent pages stay consistent.
  */
 export async function getReelsPage(
   limit: number,
   cursor?: string | null,
 ): Promise<FeedResponse> {
-  const ordered = sortNewestFirst(await ensureStoreFile());
+  const { seed, lastId } = parseCursor(cursor);
+  const ordered = sortBySeed(await ensureStoreFile(), seed);
 
   let startIndex = 0;
-  if (cursor) {
-    const cursorIndex = ordered.findIndex((reel) => reel.id === cursor);
+  if (lastId) {
+    const cursorIndex = ordered.findIndex((reel) => reel.id === lastId);
     if (cursorIndex === -1) {
       return { items: [], nextCursor: null, hasMore: false };
     }
@@ -190,7 +209,8 @@ export async function getReelsPage(
 
   const items = ordered.slice(startIndex, startIndex + limit);
   const hasMore = startIndex + items.length < ordered.length;
-  const nextCursor = hasMore && items.length > 0 ? items[items.length - 1].id : null;
+  const nextCursor =
+    hasMore && items.length > 0 ? `${seed}:${items[items.length - 1].id}` : null;
 
   return { items, nextCursor, hasMore };
 }
