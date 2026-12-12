@@ -13,3 +13,10 @@ export interface FeedResponse {
     nextCursor: string | null,
     hasMore: boolean
 }
+
+export interface CreateReelInput {
+    author: string,
+    mediaUrl: string,
+    caption?: string,
+    aspectRatio?: number
+}

@@ -1,34 +1,13 @@
 "use client";
 
-import { FeedResponse, Post } from "@/types/feeds";
+import { fetchFeed } from "@/lib/feedApi";
+import type { Post } from "@/types/feeds";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CreateReelForm } from "./CreateReelForm";
 import { ReelCard } from "./ReelCard";
 import { DesktopSidebar, MobileBottomNav, NavTab } from "./ReelsNav";
 import { IoReloadOutline } from "react-icons/io5";
-
-
-const API_BASE_URL = process.env.CLIENT_URL ?? "http://localhost:4000";
-const PAGE_SIZE = 10;
-
-async function fetchFeed(cursor: string | null): Promise<FeedResponse> {
-    const endpoint = new URL("/api/feed", API_BASE_URL);
-    endpoint.searchParams.set("limit", String(PAGE_SIZE));
-    if (cursor) {
-        endpoint.searchParams.set("cursor", cursor);
-    }
-
-    const response = await fetch(endpoint.toString(), {
-        method: "GET",
-        headers: { Accept: "application/json" },
-    });
-
-    if (!response.ok) {
-        throw new Error(`Failed to fetch feed (${response.status})`);
-    }
-
-    return response.json();
-}
 
 export function InfiniteFeed() {
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -104,7 +83,15 @@ export function InfiniteFeed() {
             <DesktopSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
 
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-                {!showFeed ? (
+                {activeTab === "create" ? (
+                    <CreateReelForm
+                        onSuccess={() => {
+                            setActiveTab("reels");
+                            scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        onCancel={() => setActiveTab("reels")}
+                    />
+                ) : !showFeed ? (
                     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
                         <p className="text-base font-semibold capitalize text-white">{activeTab}</p>
                         {/* <button
