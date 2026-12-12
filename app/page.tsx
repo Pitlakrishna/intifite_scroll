@@ -1,9 +1,8 @@
 import { InfiniteFeed } from "@/components/InfiniteFeed";
-import Image from "next/image";
 
 export default function Home() {
   return (
-    <main className="min-h-screen px-4" >
+    <main className="h-[100dvh] w-full overflow-hidden bg-black md:bg-[#0a0a0a]">
       <InfiniteFeed />
     </main>
   );
